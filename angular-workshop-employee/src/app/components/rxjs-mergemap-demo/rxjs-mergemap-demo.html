@@ -1,0 +1,309 @@
+<!-- ============================================================ -->
+<!-- RxJS mergeMap Demo - For teaching mergeMap vs switchMap vs concatMap -->
+<!-- ============================================================ -->
+
+<div class="container mt-4">
+  <h2>🔀 RxJS Higher-Order Mapping Operators Demo</h2>
+  <p class="text-muted">
+    Compare <strong>mergeMap</strong>, <strong>concatMap</strong>, and <strong>switchMap</strong>
+    to understand when to use each one.
+  </p>
+
+  <!-- ==================== SCENARIO 1 ==================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">📋 Scenario 1: Load All Users' Posts</h4>
+    </div>
+    <div class="card-body">
+      <p>
+        We have <strong>4 users</strong>. Each user's posts take a different time to load
+        (User 1 = 800ms, User 2 = 1600ms, User 3 = 2400ms, User 4 = 3200ms).
+        <br />
+        Watch how each operator handles these inner subscriptions differently!
+      </p>
+
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button
+          class="btn btn-success"
+          [disabled]="loading"
+          (click)="loadAllUserPosts('mergeMap')"
+        >
+          ▶️ Run with mergeMap
+          <small class="d-block">(parallel — fastest!)</small>
+        </button>
+        <button
+          class="btn btn-warning"
+          [disabled]="loading"
+          (click)="loadAllUserPosts('concatMap')"
+        >
+          ▶️ Run with concatMap
+          <small class="d-block">(sequential — ordered)</small>
+        </button>
+        <button
+          class="btn btn-info"
+          [disabled]="loading"
+          (click)="loadAllUserPosts('switchMap')"
+        >
+          ▶️ Run with switchMap
+          <small class="d-block">(cancel previous — last only)</small>
+        </button>
+        <button class="btn btn-outline-secondary" (click)="clearAll()">🗑️ Clear</button>
+      </div>
+
+      @if (loading) {
+        <div class="alert alert-info d-flex align-items-center">
+          <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+          Loading with <strong class="ms-1">{{ activeOperator }}</strong>...
+          <span class="ms-2 badge bg-dark">Active requests: {{ activeRequests }}</span>
+        </div>
+      }
+
+      @if (totalTime > 0) {
+        <div class="alert" [class.alert-success]="activeOperator === 'mergeMap'"
+             [class.alert-warning]="activeOperator === 'concatMap'"
+             [class.alert-info]="activeOperator === 'switchMap'">
+          <strong>{{ activeOperator }}</strong> completed in
+          <strong>{{ totalTime }}ms</strong>
+          — Got <strong>{{ posts.length }}</strong> posts
+          @if (activeOperator === 'mergeMap') {
+            <br />
+            <small>✅ mergeMap runs ALL requests in parallel = fastest total time</small>
+          }
+          @if (activeOperator === 'concatMap') {
+            <br />
+            <small>⏳ concatMap waits for each to finish before starting next = slowest but ordered</small>
+          }
+          @if (activeOperator === 'switchMap') {
+            <br />
+            <small>⚠️ switchMap cancelled all previous requests, only last user's posts returned!</small>
+          }
+        </div>
+      }
+
+      <!-- Log Timeline -->
+      @if (logs.length > 0) {
+        <div class="log-container mb-3">
+          <h6>📜 Execution Log:</h6>
+          @for (log of logs; track log.time + log.message) {
+            <div class="log-entry" [class.log-start]="log.type === 'start'"
+                 [class.log-complete]="log.type === 'complete'" [class.log-info]="log.type === 'info'">
+              <span class="log-time">{{ log.time }}ms</span>
+              <span class="log-message">{{ log.message }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Results -->
+      @if (posts.length > 0) {
+        <h6>📄 Retrieved Posts ({{ posts.length }}):</h6>
+        <div class="row">
+          @for (post of posts; track post.id) {
+            <div class="col-md-6 mb-2">
+              <div class="card card-post">
+                <div class="card-body py-2 px-3">
+                  <small class="text-muted">User {{ post.userId }} — Post #{{ post.id }}</small>
+                  <div>{{ post.title }}</div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ==================== SCENARIO 2 ==================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-danger text-white">
+      <h4 class="mb-0">🖱️ Scenario 2: Rapid Click — mergeMap vs switchMap</h4>
+    </div>
+    <div class="card-body">
+      <p>
+        Imagine a user rapidly clicking different users to view their posts.
+        <br />
+        <strong>mergeMap</strong>: keeps ALL requests running (may show stale data!).
+        <br />
+        <strong>switchMap</strong>: cancels previous, only shows latest (ideal for search/autocomplete).
+      </p>
+
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button
+          class="btn btn-success"
+          (click)="setupRapidClickDemo('mergeMap'); simulateRapidClicks()"
+        >
+          🖱️ Rapid Click with mergeMap
+        </button>
+        <button
+          class="btn btn-info"
+          (click)="setupRapidClickDemo('switchMap'); simulateRapidClicks()"
+        >
+          🖱️ Rapid Click with switchMap
+        </button>
+      </div>
+
+      @if (rapidClickOperator) {
+        <div class="alert alert-secondary">
+          Using <strong>{{ rapidClickOperator }}</strong> — Simulating 4 rapid clicks (300ms apart)
+        </div>
+      }
+
+      @if (rapidClickLogs.length > 0) {
+        <div class="log-container mb-3">
+          <h6>📜 Rapid Click Log:</h6>
+          @for (log of rapidClickLogs; track log.time + log.message) {
+            <div class="log-entry" [class.log-start]="log.type === 'start'"
+                 [class.log-complete]="log.type === 'complete'" [class.log-info]="log.type === 'info'">
+              <span class="log-time">{{ log.time }}ms</span>
+              <span class="log-message">{{ log.message }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ==================== SCENARIO 3: exhaustMap ==================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-purple text-white" style="background-color: #6f42c1;">
+      <h4 class="mb-0">🛒 Scenario 3: Submit Order — exhaustMap vs mergeMap</h4>
+    </div>
+    <div class="card-body">
+      <p>
+        A user clicks <strong>"Submit Order"</strong> multiple times rapidly (5 clicks, 400ms apart).
+        The API takes <strong>2 seconds</strong> to process each order.
+      </p>
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <div class="card border-success">
+            <div class="card-body text-center">
+              <h6 class="text-success">✅ exhaustMap (correct)</h6>
+              <p class="small">Ignores clicks while order is processing.<br/><strong>Result: 1 order</strong></p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card border-danger">
+            <div class="card-body text-center">
+              <h6 class="text-danger">❌ mergeMap (buggy)</h6>
+              <p class="small">Processes EVERY click in parallel.<br/><strong>Result: 5 duplicate orders!</strong></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button
+          class="btn btn-success"
+          (click)="setupExhaustMapDemo('exhaustMap'); simulateSpamClicks()"
+        >
+          🛒 Spam Submit with exhaustMap
+          <small class="d-block">(ignores while busy — safe!)</small>
+        </button>
+        <button
+          class="btn btn-danger"
+          (click)="setupExhaustMapDemo('mergeMap'); simulateSpamClicks()"
+        >
+          🛒 Spam Submit with mergeMap
+          <small class="d-block">(processes all — duplicate orders!)</small>
+        </button>
+      </div>
+
+      @if (exhaustMapOperator) {
+        <div class="d-flex gap-3 mb-3 align-items-center">
+          <span class="badge bg-dark fs-6">Clicks: {{ submitClickCount }}</span>
+          <span class="badge bg-primary fs-6">Orders created: {{ exhaustMapOrders.length }}</span>
+          @if (exhaustMapLoading) {
+            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+            <span class="text-muted">Processing...</span>
+          }
+        </div>
+      }
+
+      @if (exhaustMapOrders.length > 0) {
+        <div class="alert" [class.alert-success]="exhaustMapOperator === 'exhaustMap'"
+             [class.alert-danger]="exhaustMapOperator === 'mergeMap'">
+          @if (exhaustMapOperator === 'exhaustMap') {
+            ✅ <strong>exhaustMap</strong>: Only <strong>{{ exhaustMapOrders.length }}</strong> order(s) created
+            from {{ submitClickCount }} clicks. Duplicate submissions prevented!
+          }
+          @if (exhaustMapOperator === 'mergeMap') {
+            ❌ <strong>mergeMap</strong>: <strong>{{ exhaustMapOrders.length }}</strong> orders created
+            from {{ submitClickCount }} clicks. Customer charged {{ exhaustMapOrders.length }} times! 💸
+          }
+        </div>
+      }
+
+      @if (exhaustMapLogs.length > 0) {
+        <div class="log-container mb-3">
+          <h6>📜 Submit Order Log:</h6>
+          @for (log of exhaustMapLogs; track log.time + log.message) {
+            <div class="log-entry" [class.log-start]="log.type === 'start'"
+                 [class.log-complete]="log.type === 'complete'" [class.log-info]="log.type === 'info'">
+              <span class="log-time">{{ log.time }}ms</span>
+              <span class="log-message">{{ log.message }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="alert alert-light border mt-3">
+        <strong>💡 You can also click manually!</strong> First pick an operator, then click the button below:
+        <div class="mt-2">
+          <button
+            class="btn btn-outline-primary"
+            [disabled]="!exhaustMapOperator"
+            (click)="onSubmitClick()"
+          >
+            🛒 Submit Order (manual click)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHEAT SHEET ==================== -->
+  <div class="card mb-4">
+    <div class="card-header bg-dark text-white">
+      <h4 class="mb-0">📖 Quick Reference: When to Use Which?</h4>
+    </div>
+    <div class="card-body">
+      <table class="table table-bordered table-hover">
+        <thead class="table-dark">
+          <tr>
+            <th>Operator</th>
+            <th>Behavior</th>
+            <th>Use When</th>
+            <th>Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="table-success">
+            <td><strong>mergeMap</strong></td>
+            <td>Subscribes to all inner observables <strong>concurrently</strong>. No cancellation.</td>
+            <td>Order doesn't matter & you want max throughput</td>
+            <td>Saving multiple items, sending notifications, parallel API calls</td>
+          </tr>
+          <tr class="table-warning">
+            <td><strong>concatMap</strong></td>
+            <td>Subscribes <strong>one at a time</strong>, waits for completion before next.</td>
+            <td>Order matters & each request depends on previous</td>
+            <td>Sequential file uploads, ordered transactions, queue processing</td>
+          </tr>
+          <tr class="table-info">
+            <td><strong>switchMap</strong></td>
+            <td><strong>Cancels previous</strong> inner observable when new value arrives.</td>
+            <td>Only the latest result matters</td>
+            <td>Search autocomplete, route params, typeahead, live filters</td>
+          </tr>
+          <tr class="table-secondary">
+            <td><strong>exhaustMap</strong></td>
+            <td><strong>Ignores new</strong> values while current inner observable is active.</td>
+            <td>Prevent duplicate submissions</td>
+            <td>Login button, form submit, payment processing</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

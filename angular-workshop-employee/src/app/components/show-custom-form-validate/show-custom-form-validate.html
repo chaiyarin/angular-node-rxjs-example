@@ -1,0 +1,76 @@
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">Custom Form Validation Demo</h4>
+        </div>
+        <div class="card-body">
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+            <!-- Email Input -->
+            <div class="mb-3">
+              <label for="email" class="form-label">Email</label>
+              <input
+                id="email"
+                type="email"
+                class="form-control"
+                formControlName="email"
+                placeholder="example@email.com"
+                [class.is-invalid]="email.touched && email.invalid"
+                [class.is-valid]="email.touched && email.valid"
+              />
+              @if (email.touched && email.invalid) {
+                @if (email.errors?.['required']) {
+                  <div class="invalid-feedback d-block">Email is required.</div>
+                } @else if (email.errors?.['email']) {
+                  <div class="invalid-feedback d-block">Please enter a valid email format.</div>
+                }
+              }
+            </div>
+
+            <!-- Password Input -->
+            <div class="mb-3">
+              <label for="password" class="form-label">Password</label>
+              <input
+                id="password"
+                type="password"
+                class="form-control"
+                formControlName="password"
+                placeholder="Must contain TISCO"
+                [class.is-invalid]="password.touched && password.invalid"
+                [class.is-valid]="password.touched && password.valid"
+              />
+              @if (password.touched && password.invalid) {
+                @if (password.errors?.['required']) {
+                  <div class="invalid-feedback d-block">Password is required.</div>
+                } @else if (password.errors?.['tiscoPassword']) {
+                  <div class="invalid-feedback d-block">{{ password.errors?.['tiscoPassword']?.message }}</div>
+                }
+              }
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="btn btn-primary w-100">Submit</button>
+
+          </form>
+        </div>
+      </div>
+
+      <!-- Debug Panel (optional: shows form state) -->
+      <div class="card mt-3">
+        <div class="card-header">Form Debug</div>
+        <div class="card-body">
+          <pre class="mb-0">{{ loginForm.value | json }}</pre>
+          <hr />
+          <small>
+            <strong>Form valid:</strong> {{ loginForm.valid }}<br />
+            <strong>Email errors:</strong> {{ email.errors | json }}<br />
+            <strong>Password errors:</strong> {{ password.errors | json }}
+          </small>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
