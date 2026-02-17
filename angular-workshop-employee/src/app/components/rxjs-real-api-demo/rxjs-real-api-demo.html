@@ -1,292 +1,154 @@
-<!-- ============================================================ -->
-<!-- RxJS Real API Demo — mergeMap / concatMap / switchMap / exhaustMap -->
-<!-- Students: open Chrome DevTools → Network tab to watch requests! -->
-<!-- ============================================================ -->
-
-<div class="container mt-4 mb-5">
+<div class="page">
 
   <!-- Header -->
-  <div class="demo-header text-center mb-4">
-    <h2>🌐 RxJS Operators — Real HTTP Demo</h2>
-    <p class="lead text-muted">
-      Compare <code>mergeMap</code> · <code>concatMap</code> · <code>switchMap</code> · <code>exhaustMap</code>
-      with <strong>real API calls</strong> to a Node.js Express server
+  <header class="header">
+    <h1>RxJS Operators — Real HTTP Demo</h1>
+    <p class="subtitle">
+      <code>mergeMap</code> · <code>concatMap</code> · <code>switchMap</code> · <code>exhaustMap</code>
     </p>
-    <div class="alert alert-warning d-inline-block px-4 py-2">
-      <strong>👉 Open Chrome DevTools → Network tab</strong> to see actual HTTP requests!
-      <br>
-      <small>Backend: <code>http://localhost:3000</code> (nodejs-workshop-employee)</small>
+  </header>
+
+  <!-- ── Scenario 1: Load All Users' Posts ── -->
+  <section class="section">
+    <h2>Scenario 1 — Load All Users' Posts</h2>
+
+    <div class="actions">
+      <button [disabled]="s1Loading" (click)="loadAllUserPosts('mergeMap')">mergeMap</button>
+      <button [disabled]="s1Loading" (click)="loadAllUserPosts('concatMap')">concatMap</button>
+      <button [disabled]="s1Loading" (click)="loadAllUserPosts('switchMap')">switchMap</button>
+      <button class="btn-ghost" (click)="clearScenario1()">Clear</button>
     </div>
-  </div>
 
-  <!-- ==================== SCENARIO 1 ==================== -->
-  <div class="card scenario-card mb-4">
-    <div class="card-header scenario-header scenario-1">
-      <h4 class="mb-0">📋 Scenario 1 — Load All Users' Posts</h4>
-      <small>4 users — each with increasing API delay (800 ms … 3 200 ms)</small>
-    </div>
-    <div class="card-body">
-
-      <p class="mb-3">
-        Fetches <code>/api/users</code>, then for <strong>each user</strong> fetches <code>/api/users/:id/posts</code>.
-        Watch how many requests fire <strong>in parallel</strong> vs <strong>sequentially</strong> in the Network tab.
-      </p>
-
-      <div class="btn-group-row mb-3">
-        <button class="btn btn-merge" [disabled]="s1Loading" (click)="loadAllUserPosts('mergeMap')">
-          ▶ mergeMap <small>parallel — fastest</small>
-        </button>
-        <button class="btn btn-concat" [disabled]="s1Loading" (click)="loadAllUserPosts('concatMap')">
-          ▶ concatMap <small>sequential — ordered</small>
-        </button>
-        <button class="btn btn-switch" [disabled]="s1Loading" (click)="loadAllUserPosts('switchMap')">
-          ▶ switchMap <small>cancel previous</small>
-        </button>
-        <button class="btn btn-outline-secondary" (click)="clearScenario1()">Clear</button>
+    @if (s1Loading) {
+      <div class="status">
+        <span class="spinner"></span>
+        Loading with <strong>{{ s1Operator }}</strong>…
+        <span class="tag">Active: {{ s1Active }}</span>
       </div>
+    }
 
-      <!-- Loading indicator -->
-      @if (s1Loading) {
-        <div class="status-bar status-loading">
-          <span class="spinner"></span>
-          Loading with <strong>{{ s1Operator }}</strong>…
-          <span class="badge-dark">Active: {{ s1Active }}</span>
-        </div>
-      }
-
-      <!-- Result summary -->
-      @if (s1Total > 0) {
-        <div class="status-bar"
-             [class.status-merge]="s1Operator === 'mergeMap'"
-             [class.status-concat]="s1Operator === 'concatMap'"
-             [class.status-switch]="s1Operator === 'switchMap'">
-          <strong>{{ s1Operator }}</strong> completed in <strong>{{ s1Total }} ms</strong>
-          — <strong>{{ s1Posts.length }}</strong> posts returned
-          @if (s1Operator === 'mergeMap') {
-            <br><small>✅ All requests fired in parallel → fastest total time. Check Network tab: requests overlap!</small>
-          }
-          @if (s1Operator === 'concatMap') {
-            <br><small>⏳ Each request waits for the previous to finish → slowest but guaranteed order. Check Network tab: requests are sequential (waterfall)!</small>
-          }
-          @if (s1Operator === 'switchMap') {
-            <br><small>⚠️ Only the last user's posts returned — previous requests were cancelled. Check Network tab: cancelled requests show "canceled" status!</small>
-          }
-        </div>
-      }
-
-      <!-- Log -->
-      @if (s1Logs.length) {
-        <div class="log-box">
-          <h6 class="log-title">📜 Execution Log</h6>
-          @for (log of s1Logs; track log.time + log.message) {
-            <div class="log-line" [class.log-start]="log.type === 'start'"
-                 [class.log-complete]="log.type === 'complete'"
-                 [class.log-info]="log.type === 'info'">
-              <span class="log-time">{{ log.time }}ms</span>
-              <span>{{ log.message }}</span>
-            </div>
-          }
-        </div>
-      }
-
-      <!-- Posts grid -->
-      @if (s1Posts.length) {
-        <h6 class="mt-3">📄 Posts ({{ s1Posts.length }})</h6>
-        <div class="post-grid">
-          @for (post of s1Posts; track post.id) {
-            <div class="post-card">
-              <small class="text-muted">User {{ post.userId }} · #{{ post.id }}</small>
-              <div>{{ post.title }}</div>
-            </div>
-          }
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- ==================== SCENARIO 2 ==================== -->
-  <div class="card scenario-card mb-4">
-    <div class="card-header scenario-header scenario-2">
-      <h4 class="mb-0">🖱️ Scenario 2 — Rapid Click: mergeMap vs switchMap</h4>
-      <small>Simulates a user rapidly selecting different users (300 ms apart)</small>
-    </div>
-    <div class="card-body">
-
-      <p>
-        <strong>mergeMap</strong> keeps ALL requests running (stale data risk).
-        <strong>switchMap</strong> cancels previous requests — only latest result arrives.
-        <br>
-        <strong>👉 Watch the Network tab:</strong> with switchMap you'll see <em>cancelled</em> requests!
-      </p>
-
-      <div class="btn-group-row mb-3">
-        <button class="btn btn-merge" (click)="setupRapidClick('mergeMap'); simulateRapidClicks()">
-          🖱 Rapid Click — mergeMap
-        </button>
-        <button class="btn btn-switch" (click)="setupRapidClick('switchMap'); simulateRapidClicks()">
-          🖱 Rapid Click — switchMap
-        </button>
+    @if (s1Total > 0) {
+      <div class="result">
+        <strong>{{ s1Operator }}</strong> — {{ s1Total }} ms · {{ s1Posts.length }} posts
       </div>
+    }
 
-      @if (s2Operator) {
-        <div class="status-bar status-info">
-          Using <strong>{{ s2Operator }}</strong> — 4 clicks simulated, 300 ms apart
-        </div>
-      }
-
-      @if (s2Logs.length) {
-        <div class="log-box">
-          <h6 class="log-title">📜 Rapid Click Log</h6>
-          @for (log of s2Logs; track log.time + log.message) {
-            <div class="log-line" [class.log-start]="log.type === 'start'"
-                 [class.log-complete]="log.type === 'complete'"
-                 [class.log-info]="log.type === 'info'">
-              <span class="log-time">{{ log.time }}ms</span>
-              <span>{{ log.message }}</span>
-            </div>
-          }
-        </div>
-      }
-
-      @if (s2Posts.length) {
-        <h6 class="mt-3">📄 Final Posts Displayed</h6>
-        <div class="post-grid">
-          @for (post of s2Posts; track post.id) {
-            <div class="post-card">
-              <small class="text-muted">User {{ post.userId }} · #{{ post.id }}</small>
-              <div>{{ post.title }}</div>
-            </div>
-          }
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- ==================== SCENARIO 3 ==================== -->
-  <div class="card scenario-card mb-4">
-    <div class="card-header scenario-header scenario-3">
-      <h4 class="mb-0">🛒 Scenario 3 — Submit Order: exhaustMap vs mergeMap</h4>
-      <small>Prevents duplicate orders when user spam-clicks "Submit"</small>
-    </div>
-    <div class="card-body">
-
-      <p>
-        The API takes <strong>2 seconds</strong> to process an order.
-        A user clicks <strong>"Submit Order" 5 times</strong> (400 ms apart).
-      </p>
-
-      <!-- Comparison cards -->
-      <div class="compare-row mb-3">
-        <div class="compare-card compare-good">
-          <h6>✅ exhaustMap (safe)</h6>
-          <p>Ignores new clicks while an order is processing.<br><strong>Result: 1 order</strong></p>
-        </div>
-        <div class="compare-card compare-bad">
-          <h6>❌ mergeMap (dangerous)</h6>
-          <p>Processes EVERY click in parallel.<br><strong>Result: 5 duplicate orders!</strong></p>
-        </div>
+    @if (s1Logs.length) {
+      <div class="log-box">
+        @for (log of s1Logs; track log.time + log.message) {
+          <div class="log-line" [class.log-start]="log.type === 'start'"
+               [class.log-complete]="log.type === 'complete'"
+               [class.log-info]="log.type === 'info'">
+            <span class="log-time">{{ log.time }}ms</span>
+            <span>{{ log.message }}</span>
+          </div>
+        }
       </div>
+    }
 
-      <div class="btn-group-row mb-3">
-        <button class="btn btn-exhaust" (click)="setupExhaustDemo('exhaustMap'); simulateSpamClicks()">
-          🛒 Spam Submit — exhaustMap <small>ignores while busy</small>
-        </button>
-        <button class="btn btn-merge-danger" (click)="setupExhaustDemo('mergeMap'); simulateSpamClicks()">
-          🛒 Spam Submit — mergeMap <small>processes all!</small>
-        </button>
+    @if (s1Posts.length) {
+      <div class="post-grid">
+        @for (post of s1Posts; track post.id) {
+          <div class="post-card">
+            <span class="post-meta">User {{ post.userId }} · #{{ post.id }}</span>
+            {{ post.title }}
+          </div>
+        }
       </div>
+    }
+  </section>
 
-      @if (s3Operator) {
-        <div class="d-flex gap-3 mb-3 align-items-center flex-wrap">
-          <span class="badge-dark">Clicks: {{ s3Clicks }}</span>
-          <span class="badge-primary">Orders: {{ s3Orders.length }}</span>
-          @if (s3Loading) {
-            <span class="spinner"></span>
-            <span class="text-muted">Processing…</span>
-          }
-        </div>
-      }
+  <!-- ── Scenario 2: Rapid Click ── -->
+  <section class="section">
+    <h2>Scenario 2 — Rapid Click</h2>
 
-      @if (s3Orders.length) {
-        <div class="status-bar"
-             [class.status-exhaust]="s3Operator === 'exhaustMap'"
-             [class.status-danger]="s3Operator === 'mergeMap'">
-          @if (s3Operator === 'exhaustMap') {
-            ✅ <strong>exhaustMap</strong>: {{ s3Orders.length }} order(s) from {{ s3Clicks }} clicks — duplicates prevented!
-          }
-          @if (s3Operator === 'mergeMap') {
-            ❌ <strong>mergeMap</strong>: {{ s3Orders.length }} orders from {{ s3Clicks }} clicks — customer charged {{ s3Orders.length }} times! 💸
-          }
-        </div>
-      }
+    <div class="actions">
+      <button (click)="setupRapidClick('mergeMap'); simulateRapidClicks()">mergeMap</button>
+      <button (click)="setupRapidClick('switchMap'); simulateRapidClicks()">switchMap</button>
+    </div>
 
-      @if (s3Logs.length) {
-        <div class="log-box">
-          <h6 class="log-title">📜 Submit Order Log</h6>
-          @for (log of s3Logs; track log.time + log.message) {
-            <div class="log-line" [class.log-start]="log.type === 'start'"
-                 [class.log-complete]="log.type === 'complete'"
-                 [class.log-info]="log.type === 'info'">
-              <span class="log-time">{{ log.time }}ms</span>
-              <span>{{ log.message }}</span>
-            </div>
-          }
-        </div>
-      }
+    @if (s2Operator) {
+      <div class="result">Using <strong>{{ s2Operator }}</strong> — 4 clicks, 300 ms apart</div>
+    }
 
-      <div class="manual-box mt-3">
-        <strong>💡 Manual click:</strong> Pick an operator above, then click below:
-        <button class="btn btn-outline-primary btn-sm ms-2"
-                [disabled]="!s3Operator" (click)="onSubmitClick()">
-          🛒 Submit Order
-        </button>
+    @if (s2Logs.length) {
+      <div class="log-box">
+        @for (log of s2Logs; track log.time + log.message) {
+          <div class="log-line" [class.log-start]="log.type === 'start'"
+               [class.log-complete]="log.type === 'complete'"
+               [class.log-info]="log.type === 'info'">
+            <span class="log-time">{{ log.time }}ms</span>
+            <span>{{ log.message }}</span>
+          </div>
+        }
       </div>
-    </div>
-  </div>
+    }
 
-  <!-- ==================== CHEAT SHEET ==================== -->
-  <div class="card scenario-card mb-4">
-    <div class="card-header scenario-header cheatsheet-header">
-      <h4 class="mb-0">📖 Quick Reference — When to Use Which?</h4>
+    @if (s2Posts.length) {
+      <div class="post-grid">
+        @for (post of s2Posts; track post.id) {
+          <div class="post-card">
+            <span class="post-meta">User {{ post.userId }} · #{{ post.id }}</span>
+            {{ post.title }}
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ── Scenario 3: Submit Order ── -->
+  <section class="section">
+    <h2>Scenario 3 — Submit Order</h2>
+
+    <div class="actions">
+      <button (click)="setupExhaustDemo('exhaustMap'); simulateSpamClicks()">exhaustMap</button>
+      <button (click)="setupExhaustDemo('mergeMap'); simulateSpamClicks()">mergeMap</button>
+      <button class="btn-ghost" [disabled]="!s3Operator" (click)="onSubmitClick()">Manual Submit</button>
     </div>
-    <div class="card-body p-0">
-      <table class="ref-table">
-        <thead>
-          <tr>
-            <th>Operator</th>
-            <th>Behavior</th>
-            <th>Network Tab</th>
-            <th>Use Case</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="row-merge">
-            <td><strong>mergeMap</strong></td>
-            <td>All inner observables run <strong>concurrently</strong></td>
-            <td>Multiple pending requests at once</td>
-            <td>Parallel saves, bulk operations</td>
-          </tr>
-          <tr class="row-concat">
-            <td><strong>concatMap</strong></td>
-            <td>One at a time, <strong>ordered queue</strong></td>
-            <td>Waterfall — each starts after previous finishes</td>
-            <td>Sequential uploads, ordered transactions</td>
-          </tr>
-          <tr class="row-switch">
-            <td><strong>switchMap</strong></td>
-            <td><strong>Cancels previous</strong> when new value arrives</td>
-            <td>"(canceled)" status on previous requests</td>
-            <td>Search autocomplete, route params, typeahead</td>
-          </tr>
-          <tr class="row-exhaust">
-            <td><strong>exhaustMap</strong></td>
-            <td><strong>Ignores new</strong> while inner is active</td>
-            <td>Only 1 request despite many clicks</td>
-            <td>Form submit, login, payment</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+
+    @if (s3Operator) {
+      <div class="status">
+        <strong>{{ s3Operator }}</strong>
+        <span class="tag">Clicks: {{ s3Clicks }}</span>
+        <span class="tag">Orders: {{ s3Orders.length }}</span>
+        @if (s3Loading) { <span class="spinner"></span> }
+      </div>
+    }
+
+    @if (s3Orders.length) {
+      <div class="result" [class.result-danger]="s3Operator === 'mergeMap'">
+        <strong>{{ s3Operator }}</strong> — {{ s3Orders.length }} order(s) from {{ s3Clicks }} clicks
+      </div>
+    }
+
+    @if (s3Logs.length) {
+      <div class="log-box">
+        @for (log of s3Logs; track log.time + log.message) {
+          <div class="log-line" [class.log-start]="log.type === 'start'"
+               [class.log-complete]="log.type === 'complete'"
+               [class.log-info]="log.type === 'info'">
+            <span class="log-time">{{ log.time }}ms</span>
+            <span>{{ log.message }}</span>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ── Reference Table ── -->
+  <section class="section">
+    <h2>Quick Reference</h2>
+    <table class="ref-table">
+      <thead>
+        <tr><th>Operator</th><th>Behavior</th><th>Use Case</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>mergeMap</code></td><td>Concurrent</td><td>Parallel saves, bulk ops</td></tr>
+        <tr><td><code>concatMap</code></td><td>Sequential queue</td><td>Ordered uploads, transactions</td></tr>
+        <tr><td><code>switchMap</code></td><td>Cancels previous</td><td>Autocomplete, typeahead</td></tr>
+        <tr><td><code>exhaustMap</code></td><td>Ignores while busy</td><td>Form submit, payment</td></tr>
+      </tbody>
+    </table>
+  </section>
 
 </div>
